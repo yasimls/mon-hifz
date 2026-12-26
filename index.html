@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mon Hifz</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#1f8558">
+<meta name="claude:search" content="Application pour apprendre et réviser le Coran par portions de 3 lignes au plus, avec des flashcards à répétition espacée façon Anki. On choisit des versets, une sourate, un juz' ou tout le Coran, on fixe une échéance et on suit sa progression. Design vert et ocre à motifs andalous.">
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* Parcours façon jeu d'apprentissage, habillé de zellige : vert, ocre, sable */
+:root{--bg:#f8f1e0;--card:#fffcf4;--ink:#23332b;--mute:#6f7a6c;--line:#e6d9bb;--green:#1f8558;--green-d:#135c3b;--ochre:#d0912f;--ochre-d:#9c661a;--red:#b9503a;--red-d:#883522;--blue:#2f7490;--blue-d:#1f5266;--soft:#eee4ca;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1d17;--card:#172a21;--ink:#f0e9d6;--mute:#a3b0a2;--line:#2c4436;--soft:#21372c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1d17;--card:#172a21;--ink:#f0e9d6;--mute:#a3b0a2;--line:#2c4436;--soft:#21372c;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 Nunito,system-ui,sans-serif}
+h1,h2,h3{font-weight:900;line-height:1.15;margin:0;text-wrap:balance}h2{font-size:1.25rem}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.zellige{height:34px;background:var(--green-d) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34'%3E%3Cg fill='%23d0912f'%3E%3Crect x='8' y='8' width='18' height='18'/%3E%3Crect x='8' y='8' width='18' height='18' transform='rotate(45 17 17)'/%3E%3C/g%3E%3Cg fill='%23f8f1e0'%3E%3Crect x='12.5' y='12.5' width='9' height='9'/%3E%3Crect x='12.5' y='12.5' width='9' height='9' transform='rotate(45 17 17)'/%3E%3C/g%3E%3Ccircle cx='17' cy='17' r='2.6' fill='%231f8558'/%3E%3Cg fill='%231f8558'%3E%3Cpath d='M0 -8L3 -3 8 0 3 3 0 8 -3 3 -8 0 -3 -3Z'/%3E%3Cpath d='M34 -8l3 5 5 3-5 3-3 5-3-5-5-3 5-3Z'/%3E%3Cpath d='M0 26l3 5 5 3-5 3-3 5-3-5-5-3 5-3Z'/%3E%3Cpath d='M34 26l3 5 5 3-5 3-3 5-3-5-5-3 5-3Z'/%3E%3C/g%3E%3C/svg%3E") repeat-x center}
+header{position:sticky;top:env(safe-area-inset-top,0);z-index:5;background:var(--card);border-bottom:2px solid var(--line)}
+.bar{max-width:640px;margin:auto;display:flex;align-items:center;gap:14px;padding:10px 16px}
+.bar h1{font-size:1.35rem;color:var(--green);margin-right:auto}
+.stat{display:flex;align-items:center;gap:5px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--ochre)}
+.stat.g{color:var(--green)}.stat svg{width:22px;height:22px;fill:currentColor}
+main{max-width:640px;margin:auto;padding:16px 16px 110px;display:flex;flex-direction:column;gap:16px}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:2px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:6px;z-index:5}
+nav button{flex:1;max-width:150px;background:none;border:2px solid transparent;border-radius:14px;padding:6px 2px;font:800 .8rem Nunito,sans-serif;color:var(--mute);cursor:pointer}
+nav button[aria-current="page"]{color:var(--green);border-color:var(--green);background:var(--soft)}
+nav svg{display:block;margin:0 auto 2px;width:24px;height:24px;fill:currentColor}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.btn{--c:var(--green);--d:var(--green-d);background:var(--c);color:#fff;border:0;border-radius:16px;box-shadow:0 5px 0 var(--d);padding:13px 18px;margin-bottom:5px;font:900 1rem Nunito,sans-serif;cursor:pointer}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--d)}
+.btn.o{--c:var(--ochre);--d:var(--ochre-d)}.btn.r{--c:var(--red);--d:var(--red-d)}.btn.b{--c:var(--blue);--d:var(--blue-d)}
+.btn.q{--c:var(--card);--d:var(--line);color:var(--ink);border:2px solid var(--line)}
+.btn:disabled{--c:var(--soft);--d:var(--line);color:var(--mute);cursor:default}
+.wide{width:100%}
+.card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.mute{color:var(--mute);font-size:.92rem;margin:0}
+.ar{font-family:'Amiri Quran','Amiri','Scheherazade New',serif;direction:rtl;text-align:center;line-height:2.5;font-size:1.75rem;margin:0}
+.meter{height:14px;background:var(--soft);border-radius:9px;overflow:hidden}.meter i{display:block;height:100%;background:var(--ochre);border-radius:9px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>.grow{flex:1;min-width:0}
+</style>
+<style>
+.hero{position:relative;text-align:center;padding:0}
+.hero svg{display:block;width:100%;height:auto}
+.hero .in{margin-top:-4px;background:var(--card);border:2px solid var(--line);border-top:0;border-radius:0 0 22px 22px;padding:6px 18px 18px;display:flex;flex-direction:column;gap:8px}
+.path{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0}
+.node{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.node button{width:78px;height:78px;border:0;background:none;padding:0;cursor:pointer}
+.node svg{width:100%;height:100%;display:block}
+.node small{font-weight:800;color:var(--mute);max-width:190px}
+.node.cur small{color:var(--ink)}.node.cur button{animation:bob 1.6s ease-in-out infinite}
+.node button:disabled{cursor:default}
+@keyframes bob{50%{transform:translateY(-6px)}}
+select,input{font:700 1rem Nunito,sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px;width:100%;min-width:0}
+label{font-weight:800;font-size:.9rem;display:flex;flex-direction:column;gap:4px;flex:1;min-width:120px}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.seg button{border:2px solid var(--line);border-bottom-width:5px;background:var(--card);color:var(--ink);border-radius:14px;padding:10px 2px;font:800 .85rem Nunito,sans-serif;cursor:pointer}
+.seg button[aria-pressed="true"]{border-color:var(--green);background:var(--soft);color:var(--green)}
+.juz{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.juz div{aspect-ratio:1;border-radius:12px;border:2px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:.95rem;background:linear-gradient(to top,color-mix(in srgb,var(--ochre) 55%,transparent) var(--p),transparent var(--p))}
+.juz small{font-size:.68rem;font-weight:700}
+.sur{display:grid;grid-template-columns:30px 1fr 44px;gap:8px;align-items:center;font-size:.9rem}
+.sur .meter{height:8px;margin-top:3px}.sur b:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.bars{display:flex;gap:8px;align-items:flex-end;height:110px}
+.bars div{flex:1;text-align:center;font-size:.75rem;font-weight:800}.bars i{display:block;background:var(--green);border-radius:7px 7px 2px 2px;min-height:4px;margin:2px 0}
+#session{position:fixed;inset:0;background:var(--bg);z-index:10;overflow-y:auto;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+#session[hidden]{display:none}
+.sin{max-width:640px;margin:auto;padding:14px 16px 30px;display:flex;flex-direction:column;gap:16px;min-height:100%}
+.x{background:none;border:0;font:900 1.6rem Nunito,sans-serif;color:var(--mute);cursor:pointer;padding:0 6px}
+.flash{border:3px double var(--ochre);min-height:250px;justify-content:center}
+.grades{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.grades .btn{padding:10px 2px;font-size:.9rem}.grades small{display:block;font-weight:700;opacity:.9}
+.tl{font-style:italic;color:var(--mute);text-align:center;margin:0}
+</style>
+<header><div class="bar"><h1>Mon Hifz</h1>
+<span class="stat" title="Jours d'affilée"><svg viewBox="0 0 24 24"><path d="M13 2c1 5 7 7 7 13a8 8 0 0 1-16 0c0-4 3-6 4-9 1 2 2 3 3 3 1-2 1-4 2-7z"/></svg><b id="streak">0</b></span>
+<span class="stat g" title="Versets appris"><svg viewBox="0 0 24 24"><path d="M12 1l3.2 4.8L21 6l-1.8 5.6L22 17l-5.8.5L13.5 23 12 20.5 10.5 23l-2.7-5.5L2 17l2.8-5.4L3 6l5.800-.2z"/></svg><b id="nverses">0</b></span>
+</div><div class="zellige"></div></header>
+<main id="view"><p class="mute">Chargement du Coran…</p></main>
+<nav id="nav"></nav>
+<div id="session" hidden><div class="sin" id="sin"></div></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const JUZ=[[1,1],[2,142],[2,253],[3,93],[4,24],[4,148],[5,82],[6,111],[7,88],[8,41],[9,93],[11,6],[12,53],[15,1],[17,1],[18,75],[21,1],[23,1],[25,21],[27,56],[29,46],[33,31],[36,28],[39,32],[41,47],[46,1],[51,31],[58,1],[67,1],[78,1]];
+let D,U,SUR,KEY=[],VSTART={},SSTART=[],JSTART=[];
+let S={cards:{},goals:{},log:{},prefs:{tl:false,active:null,t:0}};
+let tab='home',db=null,uid=null,dbRead=false,sync='local';
+const form={mode:'surah',surah:45,v1:1,v2:1,juz:30,days:45};
+
+/* ---------- dates ---------- */
+const dayOf=ms=>{const d=new Date(ms-4*36e5);return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
+const today=()=>dayOf(Date.now());
+const fmtDay=n=>new Date(n*864e5).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+const nf=x=>x.toLocaleString('fr-FR',{maximumFractionDigits:1});
+
+/* ---------- storage ---------- */
+const docOf=k=>'c'+k.split(':')[0];
+let dirty=new Set(),timer=null,writing=false;
+function saveLocal(){try{localStorage.setItem('hifz1',JSON.stringify(S))}catch(e){}}
+function touch(doc){dirty.add(doc);saveLocal();clearTimeout(timer);timer=setTimeout(flush,1200)}
+async function flush(){
+  if(!db||!dbRead||writing||!dirty.size)return; writing=true;
+  for(const name of [...dirty]){
+    dirty.delete(name);
+    let body;
+    if(name==='meta')body={goals:S.goals,log:S.log,prefs:S.prefs};
+    else{body={cards:{}};for(const k in S.cards)if(docOf(k)===name)body.cards[k]=S.cards[k]}
+    try{await db.doc('data/users/'+uid+'/'+name).set(JSON.parse(JSON.stringify(body)));sync='cloud'}
+    catch(e){dirty.add(name);sync='error';break}
+  }
+  writing=false; if(dirty.size)timer=setTimeout(flush,8000);
+}
+function merge(o){
+  if(!o)return;
+  for(const k in o.cards||{})if(!S.cards[k]||o.cards[k].t>S.cards[k].t)S.cards[k]={...o.cards[k]};
+  for(const k in o.goals||{})if(!S.goals[k]||o.goals[k].t>S.goals[k].t)S.goals[k]={...o.goals[k]};
+  for(const k in o.log||{})S.log[k]=Math.max(S.log[k]||0,o.log[k]);
+  if(o.prefs&&o.prefs.t>S.prefs.t)S.prefs={...o.prefs};
+}
+async function initDb(){
+  try{
+    if(!window.claude?.use)return;
+    const [d,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+    if(!d||!user)return; uid=await user.id(); if(!uid)return; db=d;
+    const snap=await db.collection('data/users/'+uid).get();
+    for(const doc of snap.docs)merge(doc.data());
+    dbRead=true;sync='cloud';
+    dirty.add('meta');for(const k in S.cards)dirty.add(docOf(k));
+    saveLocal();flush(); if($('session').hidden)render();
+  }catch(e){sync='error'; if($('session').hidden)render()}
+}
+
+/* ---------- Anki (SM-2) ---------- */
+const MIN=6e4,STEPS=[1,10];
+function schedule(c,g,now){
+  const t=dayOf(now);
+  c=c?{...c}:{st:'l',step:0,ivl:0,ease:2.5,reps:0,lapses:0};
+  c.reps++;c.t=now;
+  const graduate=ivl=>{c.st='r';c.ivl=Math.min(36500,ivl);c.dd=t+c.ivl;delete c.due;if(c.ld===undefined)c.ld=t};
+  const wait=m=>{c.due=now+m*MIN};
+  if(c.st==='l'){
+    if(g===1){c.step=0;wait(STEPS[0])}
+    else if(g===2)wait(c.step===0?(STEPS[0]+STEPS[1])/2:STEPS[c.step]);
+    else if(g===3){c.step++;if(c.step>=STEPS.length)graduate(1);else wait(STEPS[c.step])}
+    else graduate(4);
+  }else if(c.st==='rl'){
+    if(g===1)wait(10);else if(g===2)wait(15);else graduate(g===3?c.ivl:c.ivl+1);
+  }else{
+    const late=Math.max(0,t-c.dd),hard=Math.max(c.ivl+1,Math.round(c.ivl*1.2)),
+      good=Math.max(hard+1,Math.round((c.ivl+late/2)*c.ease)),easy=Math.max(good+1,Math.round((c.ivl+late)*c.ease*1.3));
+    if(g===1){c.lapses++;c.ease=Math.max(1.3,c.ease-.2);c.ivl=1;c.st='rl';wait(10)}
+    else if(g===2){c.ease=Math.max(1.3,c.ease-.15);graduate(hard)}
+    else if(g===3)graduate(good);
+    else{c.ease+=.15;graduate(easy)}
+  }
+  return c;
+}
+function label(c,g){
+  const now=Date.now(),n=schedule(c,g,now);
+  if(n.due){const m=(n.due-now)/MIN;return '< '+Math.ceil(m)+' min'}
+  const d=n.ivl;return d<31?d+' j':d<365?nf(d/30)+' mois':nf(d/365)+' ans';
+}
+
+/* ---------- selection & plan ---------- */
+function range(sel){
+  const vEnd=(s,v)=>{const i=VSTART[s+':'+v];let j=i;while(j+1<U.length&&U[j+1][0]===s&&U[j+1][1]===v)j++;return j};
+  if(sel.mode==='all')return [0,U.length-1];
+  if(sel.mode==='juz')return [JSTART[sel.juz-1],sel.juz<30?JSTART[sel.juz]-1:U.length-1];
+  const s=sel.surah,n=SUR[s-1][3];
+  if(sel.mode==='surah')return [SSTART[s-1],vEnd(s,n)];
+  const a=Math.min(Math.max(1,sel.v1|0),n),b=Math.min(Math.max(a,sel.v2|0),n);
+  return [VSTART[s+':'+a],vEnd(s,b)];
+}
+function selName(sel){
+  if(sel.mode==='all')return 'Tout le Coran';
+  if(sel.mode==='juz')return "Juz' "+sel.juz;
+  const s=SUR[sel.surah-1],nm='Sourate '+sel.surah+' · '+s[1];
+  if(sel.mode==='surah')return nm;
+  const a=Math.min(Math.max(1,sel.v1|0),s[3]),b=Math.min(Math.max(a,sel.v2|0),s[3]);
+  return nm+(a===b?', verset '+a:', versets '+a+' à '+b);
+}
+/* Contiguous, balanced split by line length */
+function partition(ids,days){
+  const n=ids.length,d=Math.min(days,n); if(!n)return [];
+  const P=[0];for(const i of ids)P.push(P[P.length-1]+U[i][5]);
+  const cuts=[0];
+  if(n<=400&&d*n<=60000){
+    const T=P[n]/d,B=[],K=[];
+    for(let k=0;k<=d;k++){B.push(new Float64Array(n+1).fill(Infinity));K.push(new Int32Array(n+1))}
+    B[0][0]=0;
+    for(let k=1;k<=d;k++)for(let j=k;j<=n-(d-k);j++)for(let i=j-1;i>=k-1;i--){
+      const x=(P[j]-P[i]-T)**2; if(P[j]-P[i]>T&&x>=B[k][j])break;
+      if(B[k-1][i]+x<B[k][j]){B[k][j]=B[k-1][i]+x;K[k][j]=i}}
+    const back=[n];for(let k=d,j=n;k>0;k--){j=K[k][j];back.push(j)}
+    back.reverse();cuts.push(...back.slice(1));
+  }else{
+    let j=0;
+    for(let k=1;k<d;k++){
+      const target=P[j]+(P[n]-P[j])/(d-k+1);let e=j+1;
+      while(e<n-(d-k)&&Math.abs(P[e+1]-target)<=Math.abs(P[e]-target))e++;
+      cuts.push(e);j=e;
+    }
+    cuts.push(n);
+  }
+  return cuts.slice(1).map((c,k)=>ids.slice(cuts[k],c));
+}
+const ids=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+const learned=i=>S.cards[KEY[i]]?.ld!==undefined;
+function plan(g){
+  const t=today(),all=ids(g.from,g.to);
+  const pending=all.filter(i=>!(S.cards[KEY[i]]?.ld<t));
+  let left=g.start+g.days-t,late=false;
+  if(left<1){late=true;left=Math.max(1,Math.ceil(pending.length/Math.ceil(all.length/g.days)))}
+  const chunks=partition(pending,left),todo=(chunks[0]||[]).filter(i=>!learned(i));
+  return {all,pending,chunks,todo,late,left,done:all.filter(learned).length,day:t-g.start+1};
+}
+const goals=()=>Object.values(S.goals).filter(g=>!g.deleted).sort((a,b)=>b.t-a.t);
+const active=()=>goals().find(g=>g.id===S.prefs.active)||goals()[0];
+function dueCards(){
+  const t=today(),now=Date.now(),out=[];
+  for(const k in S.cards){const c=S.cards[k];if((c.st==='r'&&c.dd<=t)||(c.st!=='r'&&c.due<=now+20*MIN))out.push(VSTART_KEY[k])}
+  return out.filter(i=>i!==undefined).sort((a,b)=>a-b);
+}
+let VSTART_KEY={};
+
+/* ---------- text helpers ---------- */
+const linesOf=list=>new Set(list.flatMap(i=>U[i][6])).size;
+const weight=list=>list.reduce((a,i)=>a+U[i][5],0)/100;
+const uText=i=>U[i][4]+(U[i][2]===U[i][3]?' \u06DD'+ar(U[i][1]):'');
+const uRef=i=>{const u=U[i];return SUR[u[0]-1][1]+' · verset '+u[1]+(u[3]>1?' (partie '+u[2]+'/'+u[3]+')':'')};
+const short=list=>{if(!list.length)return '';const a=U[list[0]],b=U[list[list.length-1]];return a[0]===b[0]?SUR[a[0]-1][1]+' '+a[1]+(a[1]!==b[1]?'–'+b[1]:''):SUR[a[0]-1][1]+' '+a[1]+' → '+SUR[b[0]-1][1]+' '+b[1]};
+function passages(list){
+  const out=[];
+  for(const i of list){const p=out[out.length-1];
+    if(p&&U[p[p.length-1]][0]===U[i][0]&&p[p.length-1]===i-1&&linesOf([...p,i])<=3)p.push(i);else out.push([i])}
+  return out;
+}
+
+/* ---------- views ---------- */
+function arch(){
+  const cx=200,cy=128,R=118,r=88,pt=(a,q)=>(cx+q*Math.cos(a)).toFixed(1)+','+(cy-q*Math.sin(a)).toFixed(1);
+  let v='';const a0=-.62,a1=Math.PI+.62,n=19;
+  for(let k=0;k<n;k++){const a=a0+(a1-a0)*k/n,b=a0+(a1-a0)*(k+1)/n;
+    v+=`<path d="M${pt(a,r)}L${pt(a,R)}A${R} ${R} 0 0 0 ${pt(b,R)}L${pt(b,r)}A${r} ${r} 0 0 1 ${pt(a,r)}Z" fill="${k%2?'#f8f1e0':'#d0912f'}"/>`}
+  const star=(x,y,s,c)=>`<g fill="${c}" transform="translate(${x} ${y})"><rect x="${-s}" y="${-s}" width="${2*s}" height="${2*s}"/><rect x="${-s}" y="${-s}" width="${2*s}" height="${2*s}" transform="rotate(45)"/></g>`;
+  let deco='';for(const [x,y] of [[40,44],[360,44],[34,150],[366,150]])deco+=star(x,y,17,'#d0912f')+star(x,y,8,'#135c3b')+star(x,y,3,'#f8f1e0');
+  return `<svg viewBox="0 0 400 200" role="img" aria-label="Arc outrepassé andalou"><path d="M0 24Q0 0 24 0H376Q400 0 400 24V200H0Z" fill="#1f8558"/>${deco}${v}<path d="M${pt(a0,r)}A${r} ${r} 0 1 0 ${pt(a1,r)}V200H${pt(a0,r).split(',')[0]}Z" fill="#135c3b"/><rect x="88" y="186" width="42" height="14" fill="#d0912f"/><rect x="270" y="186" width="42" height="14" fill="#d0912f"/><text x="200" y="138" text-anchor="middle" font-family="'Amiri Quran',serif" font-size="30" fill="#f8f1e0" direction="rtl">ٱقْرَأْ وَٱرْتَقِ</text></svg>`;
+}
+function starNode(fill,edge,mark){
+  const q=(dy,c)=>`<g fill="${c}" transform="translate(40 ${37+dy})"><rect x="-25" y="-25" width="50" height="50" rx="7"/><rect x="-25" y="-25" width="50" height="50" rx="7" transform="rotate(45)"/></g>`;
+  return `<svg viewBox="0 0 80 80">${q(5,edge)}${q(0,fill)}<text x="40" y="45" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="22" fill="#fff">${mark}</text></svg>`;
+}
+function vHome(){
+  const g=active(),due=dueCards().length;
+  if(!g)return `<div class="hero">${arch()}<div class="in"><h2>Commence ton apprentissage</h2><p class="mute">Choisis des versets, une sourate, un juz' ou tout le Coran, puis fixe ton échéance.</p><button class="btn wide" data-go="pick">Choisir quoi apprendre</button><button class="btn q wide" data-quick="45">Exemple : sourate 45 en 45 jours</button></div></div>`;
+  const p=plan(g),end=g.start+g.days-1,finished=p.done===p.all.length;
+  let h=`<div class="hero">${arch()}<div class="in">`;
+  if(goals().length>1)h+=`<select id="goalSel" aria-label="Programme affiché">${goals().map(x=>`<option value="${x.id}"${x.id===g.id?' selected':''}>${x.label}</option>`).join('')}</select>`;
+  else h+=`<h2>${g.label}</h2>`;
+  h+=`<div class="meter"><i style="width:${100*p.done/p.all.length}%"></i></div><p class="mute">${p.late?'Échéance dépassée, on continue au même rythme.':'Jour '+Math.min(p.day,g.days)+' sur '+g.days+' · fin prévue le '+fmtDay(end)}</p>`;
+  if(finished)h+=`<h3>Programme terminé, qu'Allah le préserve dans ton cœur.</h3>`;
+  else if(p.todo.length){const n=passages(p.todo).length;h+=`<p><b>Aujourd'hui : ${short(p.todo)}</b><br><span class="mute">${nf(weight(p.todo))} ligne(s) · ${n} passage(s) de 3 lignes au plus</span></p><button class="btn wide" data-learn="today">Apprendre</button>`}
+  else h+=`<h3>Portion du jour apprise, bravo !</h3><button class="btn q wide" data-learn="extra">Prendre de l'avance</button>`;
+  if(due)h+=`<button class="btn o wide" data-review="1">Réviser ${due} carte(s)</button>`;
+  h+=`</div></div>`;
+  if(!finished){
+    h+=`<div class="path">`;const off=[0,55,85,55,0,-55,-85,-55];let n=0;
+    const node=(cls,fill,edge,mark,text,act)=>`<div class="node ${cls}" style="transform:translateX(${off[n++%8]}px)"><button ${act||'disabled'} aria-label="${text}">${starNode(fill,edge,mark)}</button><small>${text}</small></div>`;
+    for(let d=Math.max(g.start,today()-3);d<today();d++){const ok=p.all.some(i=>S.cards[KEY[i]]?.ld===d);
+      h+=node('',ok?'#d0912f':'#a9a18c',ok?'#9c661a':'#7d7665',ok?'✓':'–','Jour '+(d-g.start+1)+(ok?' · fait':' · manqué'))}
+    const day=Math.max(1,p.day);
+    p.chunks.slice(0,8).forEach((c,k)=>{
+      const cur=k===0,done=cur&&!p.todo.length;
+      h+=node(cur?'cur':'',done?'#d0912f':cur?'#1f8558':'#bdb49c',done?'#9c661a':cur?'#135c3b':'#938a73',done?'✓':day+k,(cur?"Aujourd'hui · ":'')+short(c),cur&&!done?'data-learn="today"':'')});
+    h+=`</div>`;
+  }
+  return h;
+}
+function preview(){
+  const [a,b]=range(form),list=ids(a,b),days=Math.max(1,form.days|0),w=weight(list),ch=partition(list,days),per=w/Math.min(days,ch.length);
+  let h=`<p><b>${selName(form)}</b><br><span class="mute">${new Set(list.map(i=>U[i][0]+':'+U[i][1])).size} verset(s) · environ ${nf(w)} lignes de mushaf</span></p>
+  <p><b>Environ ${nf(per)} ligne(s) par jour</b>, jusqu'au ${fmtDay(today()+days-1)}.</p>`;
+  if(per>15)h+=`<p class="mute" style="color:var(--red)">C'est plus d'une page par jour. Tu peux allonger l'échéance.</p>`;
+  if(ch.length<days)h+=`<p class="mute">La sélection est apprise en ${ch.length} jour(s) ; les jours restants servent à réviser.</p>`;
+  h+=ch.slice(0,3).map((c,k)=>`<div class="mute">Jour ${k+1} : ${short(c)} (${nf(weight(c))} l.)</div>`).join('');
+  return h;
+}
+function vPick(){
+  const m=form.mode,sur=SUR.map((s,i)=>`<option value="${i+1}"${form.surah===i+1?' selected':''}>${i+1}. ${s[1]} — ${s[2]}</option>`).join('');
+  let h=`<div class="card"><h2>Que veux-tu apprendre ?</h2><div class="seg">${[['verse','Versets'],['surah','Sourate'],['juz',"Juz'"],['all','Tout le Coran']].map(([k,t])=>`<button data-mode="${k}" aria-pressed="${m===k}">${t}</button>`).join('')}</div>`;
+  if(m==='surah'||m==='verse')h+=`<label>Sourate<select id="surah">${sur}</select></label>`;
+  if(m==='verse')h+=`<div class="row"><label>Du verset<input id="v1" type="number" min="1" max="${SUR[form.surah-1][3]}" value="${form.v1}"></label><label>au verset<input id="v2" type="number" min="1" max="${SUR[form.surah-1][3]}" value="${form.v2}"></label></div>`;
+  if(m==='juz')h+=`<label>Juz' (chapitre)<select id="juz">${JUZ.map((j,i)=>`<option value="${i+1}"${form.juz===i+1?' selected':''}>Juz' ${i+1} — dès ${SUR[j[0]-1][1]} ${j[1]}</option>`).join('')}</select></label>`;
+  h+=`</div><div class="card"><h2>En combien de temps ?</h2><div class="row"><label>Nombre de jours<input id="days" type="number" min="1" max="20000" value="${form.days}"></label><label>ou date limite<input id="deadline" type="date"></label></div><div id="preview">${preview()}</div><button class="btn wide" id="create">Créer mon programme</button></div>`;
+  if(goals().length)h+=`<div class="card"><h2>Mes programmes</h2>${goals().map(g=>`<div class="row"><div class="grow"><b>${g.label}</b><div class="mute">${g.days} jours · jusqu'au ${fmtDay(g.start+g.days-1)}</div></div><button class="btn q" data-del="${g.id}">Retirer</button></div>`).join('')}<p class="mute">Retirer un programme ne supprime pas ce que tu as appris.</p></div>`;
+  return h;
+}
+function vReview(){
+  const due=dueCards().length,t=today(),f=[0,0,0,0,0,0,0];
+  for(const k in S.cards){const c=S.cards[k],d=c.st==='r'?Math.max(0,c.dd-t):0;if(d<7)f[d]++}
+  const max=Math.max(1,...f);
+  return `<div class="card"><h2>${due?due+' carte(s) à réviser':'Rien à réviser pour le moment'}</h2><p class="mute">Les cartes reviennent selon l'algorithme d'Anki : plus tu les connais, plus elles s'espacent.</p><button class="btn o wide" data-review="1"${due?'':' disabled'}>Commencer la révision</button></div>
+  <div class="card"><h2>Les 7 prochains jours</h2><div class="bars">${f.map((n,i)=>`<div>${n}<i style="height:${70*n/max}px"></i>${i?new Date((t+i)*864e5).toLocaleDateString('fr-FR',{weekday:'short',timeZone:'UTC'}):'auj.'}</div>`).join('')}</div></div>`;
+}
+function verseStats(){
+  const v={};U.forEach((u,i)=>{const k=u[0]+':'+u[1];v[k]=(v[k]??true)&&learned(i)});
+  return Object.values(v).filter(Boolean).length;
+}
+function ratio(a,b){let n=0,t=0;for(let i=a;i<=b;i++){t+=U[i][5];if(learned(i))n+=U[i][5]}return n/t}
+const pct=r=>r>0&&r<.01?'<1 %':Math.floor(100*r+1e-9)+' %';
+function vStats(){
+  let l=0,y=0,m=0;for(const k in S.cards){const c=S.cards[k];if(c.ld===undefined)l++;else if(c.ivl>=21)m++;else y++}
+  const all=ratio(0,U.length-1);
+  let h=`<div class="card"><h2>Coran mémorisé : ${pct(all)}</h2><div class="meter"><i style="width:${100*all}%"></i></div><p class="mute">${verseStats()} versets sur 6 236</p><div class="row"><div class="grow"><b>${l}</b><div class="mute">en cours</div></div><div class="grow"><b>${y}</b><div class="mute">cartes jeunes</div></div><div class="grow"><b>${m}</b><div class="mute">cartes solides (21 j et +)</div></div></div></div>`;
+  if(goals().length)h+=`<div class="card"><h2>Mes programmes</h2>${goals().map(g=>{const r=ratio(g.from,g.to);return `<div><b>${g.label}</b> · ${pct(r)}<div class="meter"><i style="width:${100*r}%"></i></div></div>`}).join('')}</div>`;
+  h+=`<div class="card"><h2>Les 30 juz'</h2><div class="juz">${JUZ.map((_,i)=>{const r=ratio(...range({mode:'juz',juz:i+1}));return `<div style="--p:${100*r}%">${i+1}<small>${pct(r)}</small></div>`}).join('')}</div></div>`;
+  h+=`<div class="card"><h2>Les 114 sourates</h2>${SUR.map((s,i)=>{const r=ratio(...range({mode:'surah',surah:i+1}));return `<div class="sur"><b>${i+1}</b><div>${s[1]}<div class="meter"><i style="width:${100*r}%"></i></div></div><b>${pct(r)}</b></div>`}).join('')}</div>`;
+  h+=`<p class="mute">${sync==='cloud'?'Progression enregistrée sur ton compte.':sync==='error'?"La sauvegarde en ligne a échoué ; la progression reste sur cet appareil pour l'instant.":'Progression enregistrée sur cet appareil uniquement.'}<br>Texte et lignes : mushaf de Médine (Hafs), données Quran.com via zonetecde/mushaf-layout. Phonétique : Tanzil.net via quran-json (CC BY-SA 4.0). Vérifie toujours ta récitation avec un mushaf et un enseignant.</p>`;
+  h+=`<div class="card"><h2>Sauvegarde</h2><p class="mute">Ta progression reste sur cet appareil. Télécharge une sauvegarde de temps en temps.</p><button class="btn wide" data-export="1">Télécharger ma sauvegarde</button><label>Restaurer une sauvegarde<input id="restore" type="file" accept=".json,application/json"></label><p class="mute" id="restoreMsg"></p></div>`;
+  return h;
+}
+const TABS=[['home','Parcours','M12 2l3 4 5 1-1 5 3 4-5 2-2 4-3-3-3 3-2-4-5-2 3-4-1-5 5-1z'],['pick','Choisir','M4 4h7a3 3 0 0 1 1 1 3 3 0 0 1 1-1h7v15h-7l-1 2-1-2H4z'],['review','Réviser','M12 4a8 8 0 1 1-7.700 10h3A5 5 0 1 0 12 7v3L6 6l6-4z'],['stats','Progrès','M4 13h4v8H4zM10 8h4v13h-4zM16 3h4v18h-4z']];
+function render(){
+  if(!D)return;
+  $('nav').innerHTML=TABS.map(([k,t,d])=>`<button data-go="${k}"${tab===k?' aria-current="page"':''}><svg viewBox="0 0 24 24"><path d="${d}"/></svg>${t}</button>`).join('');
+  $('view').innerHTML={home:vHome,pick:vPick,review:vReview,stats:vStats}[tab]();
+  let s=0,d=today();if(!S.log[d])d--;while(S.log[d]){s++;d--}
+  $('streak').textContent=s;$('nverses').textContent=verseStats();
+}
+
+/* ---------- session ---------- */
+let ses=null,waitT=null;
+function start(list,isNew){
+  if(!list.length)return;
+  ses={queue:new Set(list),total:list.length,intro:isNew?passages(list):[],k:0,cur:null,shown:false,hint:0};
+  $('session').hidden=false;step();
+}
+function nextCard(){
+  const now=Date.now(),q=[...ses.queue];
+  const waiting=q.filter(i=>{const c=S.cards[KEY[i]];return c&&c.st!=='r'});
+  const ready=waiting.filter(i=>S.cards[KEY[i]].due<=now).sort((a,b)=>S.cards[KEY[a]].due-S.cards[KEY[b]].due);
+  if(ready.length)return ready[0];
+  const fresh=q.find(i=>!waiting.includes(i));if(fresh!==undefined)return fresh;
+  waiting.sort((a,b)=>S.cards[KEY[a]].due-S.cards[KEY[b]].due);
+  return waiting.find(i=>i!==ses.cur)??waiting[0];
+}
+function step(){
+  ses.shown=false;ses.hint=0;
+  if(ses.k>=ses.intro.length)ses.cur=ses.queue.size?nextCard():null;
+  draw();$('session').scrollTop=0;
+}
+function top_(){return `<div class="row"><button class="x" data-close="1" aria-label="Quitter">×</button><div class="meter grow"><i style="width:${100*(ses.total-ses.queue.size)/ses.total}%"></i></div><b>${ses.total-ses.queue.size}/${ses.total}</b></div>`}
+const tlHtml=list=>S.prefs.tl?[...new Set(list.map(i=>U[i][0]+':'+U[i][1]))].map(k=>{const [s,v]=k.split(':');return `<p class="tl">${v}. ${D.translit[s-1][v-1]}</p>`}).join(''):'';
+const tlBtn=()=>`<button class="btn q" data-tl="1">${S.prefs.tl?'Masquer':'Afficher'} la phonétique</button>`;
+function draw(){
+  let h=top_();
+  if(ses.k<ses.intro.length){
+    const p=ses.intro[ses.k];
+    h+=`<h2>Découvre le passage ${ses.k+1} sur ${ses.intro.length}</h2><p class="mute">${short(p)} · ${linesOf(p)} ligne(s) du mushaf au plus. Lis-le à voix haute plusieurs fois.</p><div class="card flash"><p class="ar" lang="ar">${p.map(uText).join(' ')}</p>${tlHtml(p)}</div>${tlBtn()}<button class="btn wide" data-next="1">J'ai lu, continuer</button>`;
+  }else if(ses.cur===null){
+    h+=`<div class="card" style="text-align:center"><h2>Séance terminée, mashaAllah !</h2><p class="mute">${ses.total} carte(s) travaillée(s). Reviens demain pour la suite.</p><button class="btn wide" data-close="1">Retour au parcours</button></div>`;
+  }else{
+    const i=ses.cur,c=S.cards[KEY[i]],u=U[i],first=i===SSTART[u[0]-1],words=u[4].split(' ');
+    h+=`<h2>${uRef(i)}</h2><div class="card flash">`;
+    if(!ses.shown){
+      h+=first?`<p class="mute" style="text-align:center">Début de la sourate. Récite ce passage de mémoire.</p>`:`<p class="mute" style="text-align:center">Récite ce qui vient après :</p><p class="ar" lang="ar" style="opacity:.65;font-size:1.35rem">${uText(i-1)}</p>`;
+      h+=`<p class="ar" lang="ar">${ses.hint?words.slice(0,ses.hint).join(' ')+' …':'؟'}</p></div><button class="btn q" data-hint="1"${ses.hint>=words.length?' disabled':''}>Indice : un mot de plus</button><button class="btn wide" data-show="1">Voir la réponse</button>`;
+    }else{
+      h+=`<p class="ar" lang="ar">${uText(i)}</p>${tlHtml([i])}</div>${tlBtn()}<p class="mute" style="text-align:center">Comment l'as-tu récité ?</p><div class="grades">${[['Encore','r'],['Difficile','o'],['Bien',''],['Facile','b']].map(([t,cl],g)=>`<button class="btn ${cl}" data-grade="${g+1}">${t}<small>${label(c,g+1)}</small></button>`).join('')}</div>`;
+    }
+  }
+  $('sin').innerHTML=h;
+}
+function grade(g){
+  const i=ses.cur,k=KEY[i],c=schedule(S.cards[k],g,Date.now());
+  S.cards[k]=c;const t=today();S.log[t]=(S.log[t]||0)+1;
+  if(c.st==='r')ses.queue.delete(i);
+  touch(docOf(k));touch('meta');step();
+}
+
+/* ---------- events ---------- */
+function createGoal(){
+  const [a,b]=range(form),id='g'+Date.now();
+  S.goals[id]={id,label:selName(form),from:a,to:b,days:Math.max(1,Math.min(20000,form.days|0)),start:today(),t:Date.now()};
+  S.prefs={...S.prefs,active:id,t:Date.now()};touch('meta');tab='home';render();window.scrollTo(0,0);
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled||!D)return;const d=b.dataset;
+  if(d.go){tab=d.go;render();window.scrollTo(0,0)}
+  else if(d.mode){form.mode=d.mode;render()}
+  else if(b.id==='create')createGoal();
+  else if(d.quick){Object.assign(form,{mode:'surah',surah:45,days:45});createGoal()}
+  else if(d.del){if(d.sure){Object.assign(S.goals[d.del],{deleted:true,t:Date.now()});touch('meta');render()}else{d.sure=1;b.textContent='Confirmer';b.className='btn r'}}
+  else if(d.learn){const p=plan(active());
+    if(d.learn==='today')start(p.todo,true);
+    else{const rest=p.pending.filter(i=>!learned(i));const next=[];for(const i of rest){if(next.length&&linesOf([...next,i])>3)break;next.push(i)}start(next,true)}}
+  else if(d.export){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='mon-hifz-sauvegarde.json';document.body.append(a);a.click();a.remove()}
+  else if(d.review)start(dueCards(),false);
+  else if(d.close){$('session').hidden=true;ses=null;render();flush()}
+  else if(d.next){ses.k++;step()}
+  else if(d.hint){ses.hint++;draw()}
+  else if(d.show){ses.shown=true;draw()}
+  else if(d.grade)grade(+d.grade);
+  else if(d.tl){S.prefs={...S.prefs,tl:!S.prefs.tl,t:Date.now()};touch('meta');draw()}
+});
+document.addEventListener('input',e=>{
+  const el=e.target,v=el.value;
+  if(el.id==='goalSel'){S.prefs={...S.prefs,active:v,t:Date.now()};touch('meta');render();return}
+  if(el.id==='surah'){form.surah=+v;form.v1=form.v2=1;render();return}
+  if(el.id==='juz')form.juz=+v;
+  else if(el.id==='v1'){form.v1=+v;if(form.v2<form.v1)form.v2=form.v1}
+  else if(el.id==='v2')form.v2=+v;
+  else if(el.id==='days')form.days=+v;
+  else if(el.id==='deadline'){if(!v)return;const [y,m,dd]=v.split('-').map(Number);form.days=Math.max(1,Date.UTC(y,m-1,dd)/864e5-today()+1);$('days').value=form.days}
+  else return;
+  $('preview').innerHTML=preview();
+});
+window.addEventListener('pagehide',flush);
+document.addEventListener('change',async e=>{
+  if(e.target.id!=='restore'||!e.target.files[0])return;
+  try{const o=JSON.parse(await e.target.files[0].text());if(!o||!o.cards||!o.goals)throw 0;merge(o);saveLocal();render();$('restoreMsg').textContent='Sauvegarde restaurée.'}
+  catch(err){$('restoreMsg').textContent="Ce fichier n'est pas une sauvegarde de Mon Hifz."}
+});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+navigator.storage?.persist?.();
+
+/* ---------- boot ---------- */
+(async()=>{
+  try{D=await (await fetch('data.json')).json()}
+  catch(e){$('view').innerHTML='<p>Le texte du Coran n\'a pas pu être chargé. Recharge la page.</p>';return}
+  U=D.units;SUR=D.surahs;
+  U.forEach((u,i)=>{const k=u[0]+':'+u[1]+':'+u[2];KEY.push(k);VSTART_KEY[k]=i;
+    if(u[2]===1)VSTART[u[0]+':'+u[1]]=i;if(u[2]===1&&u[1]===1)SSTART[u[0]-1]=i});
+  JSTART=JUZ.map(([s,v])=>VSTART[s+':'+v]);
+  try{merge(JSON.parse(localStorage.getItem('hifz1')))}catch(e){}
+  render();initDb();
+})();
+</script>
+</body>
+</html>
